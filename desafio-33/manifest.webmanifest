@@ -1,0 +1,15 @@
+{
+  "name": "Protocolo 33",
+  "short_name": "Protocolo 33",
+  "description": "Desafio de 33 dias de alta performance masculina. Cada dia é um nível.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0d",
+  "theme_color": "#0b0b0d",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

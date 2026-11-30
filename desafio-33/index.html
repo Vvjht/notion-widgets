@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protocolo 33</title>
+<meta name="description" content="Desafio de 33 dias de alta performance masculina. Cada dia é um nível.">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b0d; --bg2:#141418; --card:#1a1a20; --line:#2a2a33;
+  --txt:#f2efe8; --mut:#9a978f; --gold:#e8b04b; --gold2:#ffd27a;
+  --red:#e5484d; --green:#3ecf7a; --blue:#5aa9ff;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;min-height:100%}
+body{overscroll-behavior:none}
+h1,h2,h3,.disp{font-family:Oswald,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{max-width:520px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:90px}
+.screen{display:none;padding:16px;animation:fade .3s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* HUD */
+.hud{position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 70%,transparent);padding:calc(10px + env(safe-area-inset-top)) 16px 14px}
+.hud-row{display:flex;align-items:center;gap:12px}
+.rank-badge{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#2a2112,#18140c);border:1px solid #5a4520;font-size:22px;flex:none}
+.hud-mid{flex:1;min-width:0}
+.hud-rank{font-family:Oswald;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold)}
+.xpbar{height:9px;background:#24242b;border-radius:9px;overflow:hidden;margin-top:5px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:9px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.hud-xp{font-size:11px;color:var(--mut);margin-top:3px}
+.chips{display:flex;gap:6px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-weight:800;font-size:14px}
+.chip.fire{color:#ff9a3c}.chip.life{color:var(--red)}
+
+/* MAP */
+.phase{margin:26px 0 8px;padding:16px;border-radius:var(--r);background:linear-gradient(135deg,#1d1810,#121216);border:1px solid #3a2f1a}
+.phase small{color:var(--gold);font-weight:800;letter-spacing:.14em;font-size:11px;text-transform:uppercase}
+.phase h2{font-size:24px;margin-top:2px}
+.phase p{margin:6px 0 0;color:var(--mut);font-size:13px;line-height:1.45}
+.path{position:relative;padding:8px 0}
+.node-wrap{display:flex;height:96px;align-items:center;position:relative}
+.node{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-family:Oswald;font-size:26px;font-weight:700;transition:transform .15s}
+.node:active{transform:scale(.92)}
+.node.locked{background:#1c1c22;color:#4a4a55;border:3px solid #2a2a33;box-shadow:0 6px 0 #111114}
+.node.open{background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold) 60%,#b5802a);color:#1a1205;box-shadow:0 6px 0 #8a5f1c,0 0 0 0 rgba(232,176,75,.6);animation:pulse 1.8s infinite}
+.node.wait{background:#24201a;color:var(--gold);border:3px dashed #6a5427;box-shadow:0 6px 0 #111114}
+.node.done{background:radial-gradient(circle at 35% 30%,#5fe39a,#2aa55e);color:#06210f;box-shadow:0 6px 0 #1a6b3c}
+.node.boss{width:88px;height:88px;font-size:30px}
+.node.boss.locked{border-color:#4a1d20}
+.node .stars{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:-1px;white-space:nowrap}
+.node .tag{position:absolute;top:-10px;right:-8px;background:var(--red);color:#fff;font-family:Inter;font-size:10px;font-weight:800;padding:3px 6px;border-radius:8px;letter-spacing:.05em}
+.node-label{position:absolute;font-size:12px;color:var(--mut);width:120px;line-height:1.25}
+@keyframes pulse{0%{box-shadow:0 6px 0 #8a5f1c,0 0 0 0 rgba(232,176,75,.55)}70%{box-shadow:0 6px 0 #8a5f1c,0 0 0 18px rgba(232,176,75,0)}100%{box-shadow:0 6px 0 #8a5f1c,0 0 0 0 rgba(232,176,75,0)}}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:12px 0}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.lead{font-size:15px;line-height:1.55;color:#d9d5cc;margin:8px 0 0}
+.quote{font-style:italic;color:#cfcac0;border-left:3px solid var(--gold);padding:4px 0 4px 12px;margin:0;font-size:14px;line-height:1.5}
+.quote b{display:block;font-style:normal;color:var(--mut);font-size:12px;margin-top:6px;font-weight:600}
+.task{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);margin-top:8px;width:100%;text-align:left;transition:all .15s}
+.task:active{transform:scale(.98)}
+.task .box{width:28px;height:28px;border-radius:9px;border:2px solid #44444f;flex:none;display:grid;place-items:center;font-size:16px;font-weight:800;color:transparent;transition:all .2s}
+.task .lbl{flex:1;font-size:15px;line-height:1.3}
+.task .lbl small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.task .xp{font-size:12px;font-weight:800;color:var(--gold)}
+.task.on{border-color:#2f6b47;background:#132119}
+.task.on .box{background:var(--green);border-color:var(--green);color:#06210f;animation:pop .3s}
+.task.on .lbl{color:#bfe8cf}
+.task.main{padding:16px 14px;border-color:#5a4520;background:linear-gradient(135deg,#221b0f,#16140f)}
+.task.main .lbl{font-weight:600}
+.task.main.on{border-color:#2f6b47;background:#132119}
+.task[disabled]{opacity:.6;pointer-events:none}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+textarea{width:100%;min-height:110px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;color:var(--txt);padding:12px;font:15px/1.5 Inter,sans-serif;resize:vertical;margin-top:10px}
+textarea:focus,input:focus{outline:2px solid var(--gold);outline-offset:1px}
+input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;color:var(--txt);padding:14px;font:16px Inter,sans-serif;margin-top:8px}
+.btn{display:block;width:100%;padding:17px;border-radius:16px;font-family:Oswald;font-size:19px;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1205;box-shadow:0 5px 0 #8a5f1c;margin-top:16px;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #8a5f1c}
+.btn.ghost{background:var(--card);color:var(--txt);box-shadow:0 5px 0 #0e0e11;border:1px solid var(--line)}
+.btn.red{background:linear-gradient(180deg,#ff6b6f,var(--red));color:#fff;box-shadow:0 5px 0 #8b2427}
+.btn[disabled]{filter:grayscale(1) brightness(.6);pointer-events:none}
+.hint{text-align:center;color:var(--mut);font-size:13px;margin-top:10px}
+.back{display:flex;align-items:center;gap:6px;color:var(--mut);font-weight:600;padding:6px 0;margin-bottom:6px}
+.lvl-head{padding:22px 18px;border-radius:22px;background:radial-gradient(circle at 85% 0%,rgba(232,176,75,.25),transparent 55%),linear-gradient(160deg,#1f1a12,#111114);border:1px solid #3a2f1a}
+.lvl-head.boss{background:radial-gradient(circle at 85% 0%,rgba(229,72,77,.35),transparent 55%),linear-gradient(160deg,#241214,#111114);border-color:#5a2226}
+.lvl-head h1{font-size:34px;line-height:1.05;margin-top:6px}
+.lvl-head .meta{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:#d9d5cc}
+.progress-ring{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+
+/* tabs */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:rgba(14,14,17,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:30}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--mut);padding:6px 0;border-radius:12px}
+.tabs button span{font-size:22px;filter:grayscale(1) opacity(.6)}
+.tabs button.on{color:var(--gold)}
+.tabs button.on span{filter:none}
+
+/* badges */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
+.badge .ic{font-size:32px}
+.badge b{display:block;font-size:12px;margin-top:6px;line-height:1.2}
+.badge small{display:block;font-size:10px;color:var(--mut);margin-top:4px;line-height:1.3}
+.badge.off .ic{filter:grayscale(1) brightness(.4)}
+.badge.off b{color:var(--mut)}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.stat b{font-family:Oswald;font-size:28px;display:block;color:var(--gold)}
+.stat small{color:var(--mut);font-size:11px;font-weight:600}
+.ranks .rk{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ranks .rk:last-child{border:0}
+.ranks .rk.cur b{color:var(--gold)}
+.ranks .rk.off{opacity:.45}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex;animation:fade .25s}
+.modal-box{width:100%;max-width:420px;background:linear-gradient(180deg,#1d1a14,#121215);border:1px solid #3a2f1a;border-radius:26px;padding:28px 22px;text-align:center;max-height:90vh;overflow:auto}
+.big-stars{font-size:52px;letter-spacing:6px;margin:10px 0}
+.big-stars span{display:inline-block;opacity:.18;filter:grayscale(1);transform:scale(.5);transition:all .45s cubic-bezier(.3,1.8,.5,1)}
+.big-stars span.lit{opacity:1;filter:none;transform:scale(1)}
+.xp-gain{font-family:Oswald;font-size:46px;color:var(--gold);margin:4px 0}
+.modal-box h2{font-size:30px}
+.modal-box p{color:#cfcac0;line-height:1.5}
+
+/* onboarding */
+.ob{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:28px 22px}
+.ob .logo{font-family:Oswald;font-size:64px;line-height:.9;color:var(--gold)}
+.ob .logo span{display:block;color:var(--txt);font-size:22px;letter-spacing:.06em;margin-top:14px;line-height:1.15}
+.oath{background:var(--card);border:1px solid #3a2f1a;border-radius:var(--r);padding:18px;margin-top:16px;font-size:15px;line-height:1.65;color:#dcd8cf}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}
+.lock-box{text-align:center;padding:26px 16px}
+.lock-box .cd{font-family:Oswald;font-size:44px;color:var(--gold);margin:8px 0}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+.toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translate(-50%,calc(-100% - 60px));background:#1f1a10;border:1px solid var(--gold);color:var(--txt);padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:14px;transition:transform .35s cubic-bezier(.3,1.5,.5,1);display:flex;gap:10px;align-items:center;max-width:90vw}
+.toast.on{transform:translate(-50%,0)}
+.cert{border:2px solid var(--gold);border-radius:20px;padding:24px 18px;background:radial-gradient(circle at 50% 0%,rgba(232,176,75,.2),transparent 60%),#121215}
+.sep{height:1px;background:var(--line);margin:16px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lnk{color:var(--mut);font-size:13px;text-decoration:underline;padding:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="fx"></canvas>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+
+<script>
+/* =====================================================================
+   CONTEÚDO DO DESAFIO — edite aqui para usar o texto do seu e-book.
+   Cada dia (nível) tem:
+     t = título   b = explicação/briefing   m = missão principal
+     q = pergunta de reflexão   f = frase   a = autor da frase
+   ===================================================================== */
+const MARCA = {
+  nome: "PROTOCOLO 33",
+  slogan: "Mude sua mente. Mude sua vida.",
+  subtitulo: "Desafio de 33 dias de alta performance masculina"
+};
+
+const FASES = [
+  { nome: "Fundação", sub: "Fase 1 · Dias 1–11", txt: "Você reconstrói a base: mente, corpo e rotina. Sem base, nada se sustenta." },
+  { nome: "Forja",    sub: "Fase 2 · Dias 12–22", txt: "Agora o fogo aumenta. Você transforma esforço em hábito e hábito em identidade." },
+  { nome: "Domínio",  sub: "Fase 3 · Dias 23–33", txt: "O homem que lidera a si mesmo passa a liderar o que está ao seu redor." }
+];
+
+/* Hábitos fixos — repetidos todos os dias */
+const HABITOS = [
+  { id:"acordar", t:"Acordar no horário-alvo", s:"Sem soneca. Pés no chão no primeiro alarme." },
+  { id:"treino",  t:"Treinar 30+ minutos",      s:"Musculação, corrida, luta — mova o corpo." },
+  { id:"leitura", t:"Ler 10 páginas",           s:"Livro de desenvolvimento, não rede social." },
+  { id:"agua",    t:"Beber 3 litros de água",   s:"Hidratação é performance." },
+  { id:"limpo",   t:"Zero pornografia",         s:"Energia preservada é energia direcionada." },
+  { id:"foco",    t:"Sem redes sociais até 12h",s:"A manhã pertence a você, não ao feed." }
+];
+
+const DIAS = [
+  // FASE 1 — FUNDAÇÃO
+  { t:"O Despertar", b:"Toda transformação começa com uma decisão. Hoje você deixa de ser espectador da própria vida. Antes de mudar o que você faz, você precisa decidir quem você vai ser.", m:"Escreva 3 motivos reais pelos quais você vai terminar estes 33 dias.", q:"Quem é o homem que você quer ser no dia 33?", f:"Primeiro diga a si mesmo o que você seria; depois faça o que tem que fazer.", a:"Epicteto" },
+  { t:"Domine a Manhã", b:"Quem vence a manhã vence o dia. A primeira hora define o tom de tudo que vem depois. Hoje ela é sua: sem celular, sem pressa, com intenção.", m:"Faça a cama assim que levantar e passe os primeiros 30 minutos sem celular.", q:"Como foi sua primeira hora do dia sem tela?", f:"Enquanto adiamos, a vida passa.", a:"Sêneca" },
+  { t:"Corpo em Movimento", b:"Seu corpo é o veículo de tudo o que você quer construir. Um homem fraco no corpo encontra desculpas na mente. Treinar é um voto diário a favor de si mesmo.", m:"Faça um treino de 45 minutos e termine com 50 flexões (divida como quiser).", q:"Em que momento do treino você quis parar? O que te fez continuar?", f:"O corpo alcança o que a mente acredita.", a:"Protocolo 33" },
+  { t:"Detox de Dopamina", b:"Estímulos baratos roubam sua vontade de buscar recompensas grandes. Hoje você corta o ruído para recuperar o controle da sua atenção.", m:"Passe 24 horas sem redes sociais, jogos e vídeos curtos.", q:"Onde sua mão foi procurar o celular por reflexo? Quantas vezes?", f:"Nenhum homem é livre se não é senhor de si mesmo.", a:"Epicteto" },
+  { t:"A Palavra é Lei", b:"Um homem vale o que vale a sua palavra — inclusive a que ele dá a si mesmo. Cada promessa quebrada ensina sua mente a não acreditar em você.", m:"Cumpra todas as promessas do dia e passe o dia inteiro sem reclamar.", q:"Qual promessa você costuma quebrar consigo mesmo?", f:"Disciplina é cumprir o que você decidiu, mesmo quando a vontade já foi embora.", a:"Protocolo 33" },
+  { t:"Combustível Limpo", b:"Você não abastece um carro de corrida com lixo. Comida processada e açúcar derrubam sua energia, seu humor e seu foco.", m:"Dia sem açúcar, sem fast-food e sem álcool. Comida de verdade.", q:"Como sua energia mudou ao longo do dia?", f:"Você não pode ter performance de elite com hábitos de amador.", a:"Protocolo 33" },
+  { t:"Batismo de Gelo", b:"O desconforto voluntário treina a mente a agir apesar do medo. O banho frio é o treino mais curto e mais honesto que existe.", m:"Tome um banho 100% gelado de no mínimo 2 minutos.", q:"O que sua mente te disse nos primeiros 10 segundos? Você obedeceu?", f:"Sofremos mais na imaginação do que na realidade.", a:"Sêneca" },
+  { t:"Mente Afiada", b:"Líderes leem. O conhecimento certo encurta anos de tentativa e erro. Hoje você alimenta a mente com o que vai te fazer crescer.", m:"Leia 30 páginas e anote a ideia mais importante.", q:"Qual ideia da leitura você vai aplicar ainda esta semana?", f:"A felicidade da sua vida depende da qualidade dos seus pensamentos.", a:"Marco Aurélio" },
+  { t:"O Silêncio", b:"Um homem que não aguenta ficar sozinho com os próprios pensamentos é governado por eles. O silêncio é onde você recupera o comando.", m:"10 minutos de respiração ou meditação, sentado, sem nenhum estímulo.", q:"Qual pensamento mais apareceu durante o silêncio?", f:"Quem domina a si mesmo não precisa dominar mais ninguém.", a:"Protocolo 33" },
+  { t:"Inventário", b:"Você não vence um inimigo que não conhece. Hoje você mapeia seus vícios, seus gatilhos e os horários em que você é mais fraco.", m:"Liste seus 3 maiores vícios, o gatilho de cada um e um plano para cortá-lo.", q:"Qual desses vícios mais te custou até hoje? Seja honesto.", f:"O que você tolera, você perpetua.", a:"Protocolo 33" },
+  { t:"Chefe: O Primeiro Muro", boss:true, b:"Dez dias atrás você era outro homem. Agora vem a primeira prova: um dia perfeito, sem negociação. Este é o muro em que a maioria desiste.", m:"Complete TODOS os hábitos + treino extra de 20 minutos + banho gelado.", q:"O que mudou em você nestes 11 dias?", f:"Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.", a:"Sêneca" },
+  // FASE 2 — FORJA
+  { t:"Alvo Definido", b:"Disciplina sem direção é só cansaço. Hoje você define para onde toda essa energia vai.", m:"Escreva 3 metas claras para os próximos 90 dias (corpo, dinheiro, mente).", q:"Qual dessas metas te dá mais medo? Por quê?", f:"Disciplina é a ponte entre metas e realizações.", a:"Jim Rohn" },
+  { t:"Trabalho Profundo", b:"Uma hora de foco total vale mais que um dia inteiro de distração. Homens de alta performance protegem sua concentração como protegem seu dinheiro.", m:"Faça um bloco de 90 minutos de trabalho focado com o celular em outro cômodo.", q:"O que você produziu nesses 90 minutos?", f:"Foco é dizer não a mil coisas boas.", a:"Protocolo 33" },
+  { t:"Postura e Presença", b:"Seu corpo fala antes de você. Postura ereta, olhar firme e voz clara mudam como o mundo te trata — e como você se trata.", m:"Passe o dia com postura ereta e olhe nos olhos de cada pessoa com quem falar.", q:"Alguém reagiu diferente a você hoje?", f:"Aja como o homem que você quer ser até não precisar mais agir.", a:"Protocolo 33" },
+  { t:"Dinheiro sob Controle", b:"Um homem que não sabe para onde vai seu dinheiro não está no comando da própria vida. Clareza financeira é liberdade.", m:"Anote todos os gastos dos últimos 30 dias e corte 1 despesa inútil.", q:"Qual gasto mais te surpreendeu?", f:"Riqueza é consequência de disciplina repetida.", a:"Protocolo 33" },
+  { t:"O Desconforto é o Caminho", b:"Tudo que você quer está do outro lado daquilo que você evita. Hoje você ataca de frente.", m:"Faça aquela tarefa que você vem adiando há semanas.", q:"Por que você adiou isso por tanto tempo?", f:"O que está no caminho se torna o caminho.", a:"Marco Aurélio" },
+  { t:"Sono de Atleta", b:"Recuperação é parte do treino. Testosterona, foco e humor são construídos enquanto você dorme.", m:"Telas desligadas 1 hora antes de dormir e 7–8 horas de sono.", q:"Como você acordou hoje comparado aos outros dias?", f:"Quem descansa bem, luta melhor.", a:"Protocolo 33" },
+  { t:"Círculo de Ferro", b:"Você é a média das pessoas com quem mais convive. Alguns relacionamentos te levantam, outros te puxam para baixo.", m:"Ligue para alguém que te fortalece e se afaste de uma influência negativa.", q:"Quem no seu círculo te puxa para trás?", f:"Ferro afia ferro.", a:"Provérbios 27:17" },
+  { t:"Gratidão de Guerreiro", b:"Gratidão não é fraqueza — é clareza. Um homem que reconhece o que tem age com mais força e menos ansiedade.", m:"Escreva 5 coisas pelas quais você é grato e agradeça pessoalmente a 1 pessoa.", q:"O que você tem hoje que antes só desejava?", f:"Não é rico quem tem muito, mas quem precisa de pouco.", a:"Sêneca" },
+  { t:"Nova Habilidade", b:"O homem de alta performance é um eterno aprendiz. Habilidades acumuladas são o seu maior patrimônio.", m:"Dedique 45 minutos a aprender uma habilidade que aumenta seu valor.", q:"Que habilidade, se dominada, mudaria sua vida em 1 ano?", f:"Invista em você. É o único investimento que ninguém pode tirar.", a:"Protocolo 33" },
+  { t:"Fome Controlada", b:"Dominar a fome é dominar o impulso mais básico. Quem controla o prato aprende a controlar o resto.", m:"Faça um jejum de 16 horas (consulte seu médico se tiver alguma condição).", q:"A fome era real ou era hábito?", f:"Quem vence o próprio apetite vence qualquer batalha.", a:"Protocolo 33" },
+  { t:"Chefe: A Forja", boss:true, b:"Dois terços do caminho. O fogo da forja separa o metal do lixo. Hoje é o dia mais pesado até agora.", m:"10.000 passos + 100 flexões + 100 agachamentos ao longo do dia + todos os hábitos.", q:"Qual é a maior prova de que você não é mais o mesmo homem do dia 1?", f:"Perca tempo não mais discutindo o que um bom homem deve ser. Seja um.", a:"Marco Aurélio" },
+  // FASE 3 — DOMÍNIO
+  { t:"Comandante da Semana", b:"Quem não planeja é planejado pelos outros. Líderes decidem a semana antes que ela comece.", m:"Planeje os próximos 7 dias: treinos, blocos de foco e compromissos.", q:"O que normalmente sabota sua semana? Como você vai se blindar?", f:"Um homem sem plano é um barco sem leme.", a:"Protocolo 33" },
+  { t:"Servir", b:"Força de verdade se mede pelo quanto você levanta os outros. Hoje você usa sua energia para alguém além de você.", m:"Ajude alguém de forma concreta, sem esperar nada em troca.", q:"Como você se sentiu ao ajudar sem esperar retorno?", f:"O maior entre vocês será aquele que serve.", a:"Protocolo 33" },
+  { t:"A Conversa Difícil", b:"Homens fracos evitam conflitos e acumulam ressentimento. Homens fortes falam com calma e verdade.", m:"Tenha aquela conversa que você vem evitando — com respeito e firmeza.", q:"O que você descobriu ao finalmente falar?", f:"Coragem é ter medo e agir mesmo assim.", a:"Protocolo 33" },
+  { t:"Visão de 5 Anos", b:"Quem enxerga longe aguenta o dia difícil. Hoje você desenha o homem que vai encontrar daqui a 5 anos.", m:"Escreva uma carta do seu eu de 5 anos no futuro para o seu eu de hoje.", q:"O que seu eu do futuro te agradece por ter começado hoje?", f:"O melhor momento para plantar uma árvore foi há 20 anos. O segundo melhor é agora.", a:"Provérbio chinês" },
+  { t:"Zero Desculpas", b:"Desculpas são mentiras educadas que contamos a nós mesmos. Hoje você as caça uma a uma.", m:"Identifique sua desculpa mais usada e faça exatamente o que ela te impedia de fazer.", q:"Qual desculpa você usou a vida toda? Ela era verdade?", f:"Ou você encontra um caminho, ou você encontra uma desculpa.", a:"Protocolo 33" },
+  { t:"Ambiente de Guerreiro", b:"Seu ambiente molda seu comportamento mais que sua força de vontade. Bagunça por fora, bagunça por dentro.", m:"Organize completamente seu quarto, sua mesa e seu carro (ou mochila).", q:"Que mudança no ambiente vai facilitar seus hábitos?", f:"Ordem externa gera clareza interna.", a:"Protocolo 33" },
+  { t:"O Mentor", b:"Alguém já chegou aonde você quer chegar. Aprender com quem está à frente é o atalho mais honesto que existe.", m:"Estude a trajetória de alguém que você admira ou peça um conselho a um mentor.", q:"Qual lição desse mentor você vai aplicar imediatamente?", f:"Se vi mais longe, foi por estar sobre ombros de gigantes.", a:"Isaac Newton" },
+  { t:"Resiliência", b:"Toda queda carrega uma lição. Homens de alta performance não falham menos — eles se levantam mais rápido.", m:"Liste 3 fracassos da sua vida e a lição que cada um te ensinou.", q:"Qual fracasso te tornou mais forte?", f:"Cair faz parte. Ficar no chão é escolha.", a:"Protocolo 33" },
+  { t:"Seu Código", b:"Homens sem princípios mudam de direção a cada vento. Hoje você escreve as leis que vão governar sua vida.", m:"Escreva seu Código Pessoal: 10 regras inegociáveis.", q:"Qual regra do seu código é a mais difícil de cumprir?", f:"Princípios só valem quando custam algo.", a:"Protocolo 33" },
+  { t:"Ensinar", b:"Você só domina de verdade aquilo que consegue ensinar. Compartilhar o que aprendeu consolida sua transformação.", m:"Ensine a alguém uma lição deste desafio ou convide alguém para começá-lo.", q:"O que você ensinou e como a pessoa reagiu?", f:"Quem ensina aprende duas vezes.", a:"Joseph Joubert" },
+  { t:"Chefe Final: O Novo Homem", boss:true, b:"33 dias atrás você fez uma escolha. Hoje é a prova final. Não existe linha de chegada — existe um novo padrão.", m:"Dia perfeito: todos os hábitos + treino de 60 minutos + banho gelado + releia seus 3 motivos do Dia 1.", q:"Escreva seu juramento para os próximos 33 dias.", f:"Somos o que fazemos repetidamente.", a:"Protocolo 33" }
+];
+
+/* =====================================================================
+   REGRAS DO JOGO
+   ===================================================================== */
+const XP = { missao:100, habito:15, reflexao:30, estrela:20, chefe:150 };
+const VIDAS_MAX = 3;
+const PATENTES = [
+  { n:"Recruta",    xp:0,    ic:"🪖" },
+  { n:"Soldado",    xp:600,  ic:"🗡️" },
+  { n:"Guerreiro",  xp:1800, ic:"⚔️" },
+  { n:"Veterano",   xp:3300, ic:"🛡️" },
+  { n:"Comandante", xp:5000, ic:"🦅" },
+  { n:"Lenda",      xp:6800, ic:"👑" }
+];
+const CONQUISTAS = [
+  { id:"d1",    ic:"🔥", t:"Primeiro Passo",   d:"Concluir o nível 1",           ok:s=>done(s)>=1 },
+  { id:"d7",    ic:"⛓️", t:"Semana de Ferro",  d:"7 dias seguidos",              ok:s=>s.melhorSeq>=7 },
+  { id:"b1",    ic:"🧱", t:"Derrubou o Muro",  d:"Vencer o chefe do dia 11",     ok:s=>!!s.niveis[11]?.feito },
+  { id:"d15",   ic:"⚡", t:"Metade do Caminho",d:"15 dias seguidos",             ok:s=>s.melhorSeq>=15 },
+  { id:"b2",    ic:"⚒️", t:"Saiu da Forja",    d:"Vencer o chefe do dia 22",     ok:s=>!!s.niveis[22]?.feito },
+  { id:"s5",    ic:"⭐", t:"Perfeccionista",   d:"5 níveis com 3 estrelas",      ok:s=>tres(s)>=5 },
+  { id:"r10",   ic:"✍️", t:"Mente Clara",      d:"10 reflexões escritas",        ok:s=>Object.values(s.niveis).filter(n=>n.feito&&(n.reflexao||"").trim().length>=20).length>=10 },
+  { id:"s15",   ic:"🌟", t:"Implacável",       d:"15 níveis com 3 estrelas",     ok:s=>tres(s)>=15 },
+  { id:"nolife",ic:"❤️", t:"Intocável",        d:"Chegar ao dia 22 sem perder vida", ok:s=>done(s)>=22&&s.vidasPerdidas===0 },
+  { id:"d33",   ic:"👑", t:"O Novo Homem",     d:"Concluir os 33 níveis",        ok:s=>done(s)>=33 },
+  { id:"s33",   ic:"💎", t:"Lenda Absoluta",   d:"33 níveis com 3 estrelas",     ok:s=>tres(s)>=33 },
+  { id:"perf",  ic:"🏆", t:"Sem Nenhuma Falha",d:"33 dias sem perder vida",      ok:s=>done(s)>=33&&s.vidasPerdidas===0 }
+];
+
+/* =====================================================================
+   ESTADO
+   ===================================================================== */
+const KEY = "protocolo33_v1";
+const DEV = new URLSearchParams(location.search).has("dev");
+let S = load();
+
+function novo(){ return { nome:"", horario:"05:30", inicio:null, atual:1, libera:null, niveis:{}, xp:0, vidas:VIDAS_MAX, seq:0, melhorSeq:0, vidasPerdidas:0, conquistas:[], som:true, tentativas:1 }; }
+function load(){ try{ const r=localStorage.getItem(KEY); if(r) return Object.assign(novo(),JSON.parse(r)); }catch(e){} return novo(); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function hoje(){ const d=new Date(); return ymd(d); }
+function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function addDias(str,n){ const [y,m,d]=str.split("-").map(Number); const x=new Date(y,m-1,d+n); return ymd(x); }
+function diff(a,b){ const [y1,m1,d1]=a.split("-").map(Number),[y2,m2,d2]=b.split("-").map(Number); return Math.round((new Date(y2,m2-1,d2)-new Date(y1,m1-1,d1))/864e5); }
+function done(s){ return Object.values(s.niveis).filter(n=>n.feito).length; }
+function tres(s){ return Object.values(s.niveis).filter(n=>n.feito&&n.estrelas===3).length; }
+function patente(xp){ let p=PATENTES[0]; for(const x of PATENTES) if(xp>=x.xp) p=x; return p; }
+function proxPatente(xp){ return PATENTES.find(x=>x.xp>xp); }
+function nivel(n){ if(!S.niveis[n]) S.niveis[n]={habitos:[],missao:false,reflexao:"",feito:false,estrelas:0,xp:0}; return S.niveis[n]; }
+function disponivel(){ return DEV || !S.libera || hoje()>=S.libera; }
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* Verifica dias perdidos: cada dia sem concluir o nível disponível custa 1 vida */
+function checarFaltas(){
+  if(!S.inicio || S.atual>33 || DEV) return;
+  const perdidos = diff(S.libera, hoje());
+  if(perdidos>0){
+    S.vidas -= perdidos; S.vidasPerdidas += perdidos; S.seq = 0;
+    S.libera = hoje();
+    save();
+    if(S.vidas<=0){ gameOver(); return true; }
+    setTimeout(()=>modal(`<div style="font-size:56px">💔</div><h2>Você falhou ${perdidos>1?perdidos+" dias":"um dia"}</h2>
+      <p>Perdeu ${perdidos} ${perdidos>1?"vidas":"vida"} e sua sequência voltou a zero.<br>Restam <b style="color:var(--red)">${"❤️".repeat(Math.max(S.vidas,0))}</b></p>
+      <p style="color:var(--mut);font-size:14px">Ao zerar as vidas, o desafio recomeça do Dia 1. Vença os chefes para recuperar vidas.</p>
+      <button class="btn" onclick="fechar()">Voltar à batalha</button>`),400);
+  }
+}
+function gameOver(){
+  modal(`<div style="font-size:60px">☠️</div><h2>Game Over</h2>
+    <p>Suas vidas acabaram. Disciplina não aceita atalhos — o Protocolo recomeça do Dia 1.</p>
+    <p style="color:var(--mut);font-size:14px">Suas conquistas desbloqueadas continuam com você.</p>
+    <button class="btn red" onclick="recomecar()">Recomeçar mais forte</button>`, true);
+}
+function recomecar(){
+  const keep={nome:S.nome,horario:S.horario,conquistas:S.conquistas,som:S.som,tentativas:(S.tentativas||1)+1};
+  S=Object.assign(novo(),keep,{inicio:hoje(),libera:hoje()}); save(); fechar(); go("mapa");
+}
+
+/* =====================================================================
+   SOM, VIBRAÇÃO, EFEITOS
+   ===================================================================== */
+let AC;
+function sfx(tipo){
+  if(!S.som) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const seqs={ tick:[[660,.06],[990,.08]], untick:[[440,.07]], win:[[523,.1],[659,.1],[784,.1],[1047,.25]], rank:[[392,.12],[523,.12],[659,.12],[784,.12],[1047,.4]], lose:[[300,.18],[220,.3]], star:[[880,.09],[1320,.12]] };
+    let t=AC.currentTime;
+    for(const [f,d] of seqs[tipo]||[]){
+      const o=AC.createOscillator(), g=AC.createGain();
+      o.type=tipo==="lose"?"sawtooth":"triangle"; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.18,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02); t+=d*.85;
+    }
+  }catch(e){}
+}
+function vibrar(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+function toast(html){ const el=document.getElementById("toast"); el.innerHTML=html; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),2600); }
+
+const cv=document.getElementById("fx"), cx=cv.getContext("2d"); let parts=[];
+function resize(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; }
+addEventListener("resize",resize); resize();
+function confete(n=140){
+  const cores=["#e8b04b","#ffd27a","#3ecf7a","#e5484d","#ffffff","#5aa9ff"];
+  for(let i=0;i<n;i++) parts.push({x:cv.width/2,y:cv.height*.45,vx:(Math.random()-.5)*26*devicePixelRatio,vy:(-Math.random()*22-6)*devicePixelRatio,s:(Math.random()*6+4)*devicePixelRatio,c:cores[i%cores.length],r:Math.random()*6,vr:(Math.random()-.5)*.4,l:1});
+  if(!confete.run) loop();
+}
+function loop(){
+  confete.run=true; cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.l>0&&p.y<cv.height+40);
+  for(const p of parts){ p.vy+=.7*devicePixelRatio; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.l-=.006; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.globalAlpha=Math.max(p.l,0); cx.fillStyle=p.c; cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); cx.restore(); }
+  if(parts.length) requestAnimationFrame(loop); else { confete.run=false; cx.clearRect(0,0,cv.width,cv.height); }
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const app=document.getElementById("app");
+let tela="mapa", nivelAberto=null;
+
+function modal(html,travado){ const m=document.getElementById("modal"); document.getElementById("modalBox").innerHTML=html; m.classList.add("on"); m.onclick=travado?null:(e=>{ if(e.target===m) fechar(); }); }
+function fechar(){ document.getElementById("modal").classList.remove("on"); render(); }
+
+function hud(){
+  const p=patente(S.xp), np=proxPatente(S.xp);
+  const pct=np?((S.xp-p.xp)/(np.xp-p.xp))*100:100;
+  return `<div class="hud"><div class="hud-row">
+    <div class="rank-badge">${p.ic}</div>
+    <div class="hud-mid"><div class="hud-rank">${p.n}</div>
+      <div class="xpbar"><i style="width:${pct}%"></i></div>
+      <div class="hud-xp">${S.xp} XP${np?` · ${np.xp-S.xp} para ${np.n}`:" · patente máxima"}</div></div>
+    <div class="chips"><div class="chip fire">🔥${S.seq}</div><div class="chip life">${"❤️".repeat(Math.max(S.vidas,0))||"0"}</div></div>
+  </div></div>`;
+}
+function tabs(){
+  const t=[["mapa","🗺️","Mapa"],["hoje","⚔️","Hoje"],["conq","🏆","Conquistas"],["perfil","👤","Perfil"]];
+  return `<nav class="tabs">${t.map(([id,ic,l])=>`<button class="${tela===id?"on":""}" onclick="go('${id}')"><span>${ic}</span>${l}</button>`).join("")}</nav>`;
+}
+function go(t){ tela=t; if(t==="hoje") nivelAberto=Math.min(S.atual,33); render(); scrollTo(0,0); }
+
+function render(){
+  if(!S.inicio){ app.innerHTML=onboarding(); return; }
+  let body="";
+  if(tela==="mapa") body=mapa();
+  else if(tela==="hoje"||tela==="nivel") body=telaNivel(nivelAberto||Math.min(S.atual,33));
+  else if(tela==="conq") body=conquistas();
+  else if(tela==="perfil") body=perfil();
+  app.innerHTML=hud()+`<div class="screen on">${body}</div>`+tabs();
+  if(tela==="mapa"){ const cur=document.getElementById("cur"); if(cur && !render.scrolled){ render.scrolled=true; setTimeout(()=>cur.scrollIntoView({block:"center",behavior:"smooth"}),150);} }
+}
+
+/* --- Onboarding --- */
+let obPasso=0;
+function onboarding(){
+  if(obPasso===0) return `<div class="ob">
+    <div class="kicker">Desafio de 33 dias</div>
+    <div class="logo" style="margin-top:14px">${MARCA.nome.split(" ")[0]}<br>${MARCA.nome.split(" ").slice(1).join(" ")}<span>${MARCA.slogan}</span></div>
+    <p class="lead" style="margin-top:24px">${MARCA.subtitulo}. 33 níveis. 3 chefes. 3 vidas. Um novo padrão.</p>
+    <div class="card" style="margin-top:22px">
+      <div class="row"><span>🗺️ Cada dia é um nível</span></div><div class="sep" style="margin:10px 0"></div>
+      <div class="row"><span>🔒 O próximo nível só libera amanhã</span></div><div class="sep" style="margin:10px 0"></div>
+      <div class="row"><span>❤️ Falhou um dia? Perde uma vida</span></div><div class="sep" style="margin:10px 0"></div>
+      <div class="row"><span>👑 De Recruta a Lenda</span></div>
+    </div>
+    <button class="btn" onclick="obPasso=1;render()">Aceitar o desafio</button></div>`;
+  if(obPasso===1) return `<div class="ob">
+    <div class="kicker">Identificação</div><h1 style="font-size:36px;margin-top:8px">Quem está entrando?</h1>
+    <label style="display:block;margin-top:22px;color:var(--mut);font-size:13px;font-weight:600">Seu nome</label>
+    <input id="iNome" placeholder="Ex.: Rafael" value="${esc(S.nome)}" maxlength="30">
+    <label style="display:block;margin-top:16px;color:var(--mut);font-size:13px;font-weight:600">Horário-alvo para acordar</label>
+    <input id="iHora" type="time" value="${S.horario}">
+    <button class="btn" onclick="obSalvar()">Continuar</button></div>`;
+  return `<div class="ob">
+    <div class="kicker">O Juramento</div><h1 style="font-size:36px;margin-top:8px">Sua palavra é lei</h1>
+    <div class="oath">Eu, <b style="color:var(--gold)">${esc(S.nome)}</b>, me comprometo a cumprir os 33 dias do ${MARCA.nome}.<br><br>
+    Vou acordar às <b>${S.horario}</b>. Vou treinar quando não tiver vontade. Vou escolher o desconforto que me constrói ao conforto que me destrói.<br><br>
+    Não vou negociar comigo mesmo.</div>
+    <button class="btn hold" id="holdBtn"><i></i>Segure para assinar</button>
+    <p class="hint">Mantenha pressionado por 2 segundos</p></div>`;
+}
+function obSalvar(){
+  const n=document.getElementById("iNome").value.trim(); if(!n){ document.getElementById("iNome").focus(); return; }
+  S.nome=n; S.horario=document.getElementById("iHora").value||"05:30"; obPasso=2; render(); armarHold();
+}
+function armarHold(){
+  const b=document.getElementById("holdBtn"); if(!b) return; const bar=b.querySelector("i"); let t0,raf;
+  const start=e=>{ e.preventDefault(); t0=performance.now(); vibrar(20); const step=()=>{ const p=Math.min((performance.now()-t0)/2000,1); bar.style.width=p*100+"%"; if(p>=1){ assinar(); return;} raf=requestAnimationFrame(step); }; raf=requestAnimationFrame(step); };
+  const stop=()=>{ cancelAnimationFrame(raf); bar.style.width="0"; };
+  b.addEventListener("pointerdown",start); ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,stop));
+}
+function assinar(){
+  S.inicio=hoje(); S.libera=hoje(); save(); sfx("rank"); vibrar([40,40,80]); confete(180);
+  render();
+  modal(`<div style="font-size:58px">🪖</div><h2>Bem-vindo, Recruta</h2><p>O Nível 1 está liberado. Cada nível concluído libera o próximo no dia seguinte. Não quebre a corrente.</p><button class="btn" onclick="fechar();go('hoje')">Começar o Nível 1</button>`);
+}
+
+/* --- Mapa --- */
+function mapa(){
+  let h=`<div style="padding:0 2px"><div class="kicker">Olá, ${esc(S.nome)}</div><h1 style="font-size:28px;margin-top:4px">Sua jornada</h1>
+    <p style="color:var(--mut);margin:6px 0 0;font-size:14px">${done(S)} de 33 níveis concluídos${S.tentativas>1?` · tentativa nº ${S.tentativas}`:""}</p></div>`;
+  const offs=[0,60,110,60,0,-60,-110,-60];
+  for(let n=1;n<=33;n++){
+    if((n-1)%11===0){ const f=FASES[(n-1)/11]; h+=`<div class="phase"><small>${f.sub}</small><h2>${f.nome}</h2><p>${f.txt}</p></div><div class="path">`; }
+    const d=DIAS[n-1], lv=S.niveis[n], boss=!!d.boss;
+    let cls="locked", inner=boss?"💀":n;
+    if(lv?.feito){ cls="done"; inner=boss?"👑":"✓"; }
+    else if(n===S.atual){ cls=disponivel()?"open":"wait"; if(!disponivel()) inner="🔒"; }
+    const x=offs[(n-1)%offs.length];
+    const lado=x>=0?"right:calc(100% + 14px);text-align:right":"left:calc(100% + 14px)";
+    h+=`<div class="node-wrap" style="justify-content:center"><div style="position:relative;transform:translateX(${x}px)">
+      <button class="node ${cls} ${boss?"boss":""}" ${n===S.atual?'id="cur"':""} onclick="abrir(${n})" aria-label="Nível ${n}: ${esc(d.t)}">${inner}
+      ${boss&&!lv?.feito?`<span class="tag">CHEFE</span>`:""}
+      ${lv?.feito?`<span class="stars">${"⭐".repeat(lv.estrelas)}</span>`:""}</button>
+      <div class="node-label" style="top:50%;transform:translateY(-50%);${lado}"><b style="color:${cls==="locked"?"#5a5a66":"var(--txt)"}">Dia ${n}</b><br>${cls==="locked"?"???":esc(d.t)}</div>
+    </div></div>`;
+    if(n%11===0) h+=`</div>`;
+  }
+  return h+`<div style="height:30px"></div>`;
+}
+function abrir(n){
+  const lv=S.niveis[n];
+  if(n>S.atual && !lv?.feito){ sfx("untick"); vibrar(30); toast("🔒 Conclua o Dia "+S.atual+" para desbloquear"); return; }
+  nivelAberto=n; tela="nivel"; render(); scrollTo(0,0);
+}
+
+/* --- Tela do nível --- */
+function contagem(){
+  const agora=new Date(), m=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()+1);
+  const s=Math.max(0,Math.floor((m-agora)/1000)); const hh=String(Math.floor(s/3600)).padStart(2,"0"), mm=String(Math.floor(s%3600/60)).padStart(2,"0"), ss=String(s%60).padStart(2,"0");
+  return `${hh}:${mm}:${ss}`;
+}
+function telaNivel(n){
+  if(n>33||S.atual>33&&tela==="hoje") return final();
+  const d=DIAS[n-1], lv=nivel(n), boss=!!d.boss, ro=lv.feito;
+  const bloqueado=n===S.atual && !disponivel();
+  let h=`<button class="back" onclick="go('mapa')">← Mapa</button>
+  <div class="lvl-head ${boss?"boss":""}"><div class="kicker" style="color:${boss?"#ff8a8d":"var(--gold)"}">${boss?"⚠️ Nível Chefe · ":""}Nível ${n} de 33</div>
+    <h1>${esc(d.t)}</h1>
+    <div class="meta"><span class="pill">${FASES[Math.floor((n-1)/11)].nome}</span><span class="pill">até ${XP.missao+XP.habito*HABITOS.length+XP.reflexao+XP.estrela*3+(boss?XP.chefe:0)} XP</span>${ro?`<span class="pill" style="color:var(--green)">Concluído ${"⭐".repeat(lv.estrelas)}</span>`:""}</div>
+  </div>`;
+  if(bloqueado){
+    return h+`<div class="card lock-box"><div style="font-size:44px">🔒</div><h2 style="font-size:22px;margin-top:6px">Libera à meia-noite</h2>
+      <div class="cd" id="cd">${contagem()}</div><p style="color:var(--mut);margin:0;font-size:14px">Disciplina é fazer um dia de cada vez. Descanse, revise seu dia e volte amanhã.</p></div>`+relembrar();
+  }
+  h+=`<div class="card"><div class="kicker">Briefing</div><p class="lead">${esc(d.b)}</p></div>
+  <div class="card"><blockquote class="quote">“${esc(d.f)}”<b>— ${esc(d.a)}</b></blockquote></div>
+  <div class="card"><div class="row"><div class="kicker">Missão principal</div><span class="xp" style="font-size:12px;font-weight:800;color:var(--gold)">+${XP.missao} XP</span></div>
+    <button class="task main ${lv.missao?"on":""}" ${ro?"disabled":""} onclick="marcar(${n},'missao')"><span class="box">✓</span><span class="lbl">${esc(d.m)}</span></button></div>
+  <div class="card"><div class="row"><div class="kicker">Hábitos inegociáveis</div><span id="habCnt" style="font-size:12px;color:var(--mut);font-weight:700">${lv.habitos.length}/${HABITOS.length}</span></div>
+    ${HABITOS.map(x=>`<button class="task ${lv.habitos.includes(x.id)?"on":""}" ${ro?"disabled":""} onclick="marcar(${n},'${x.id}')"><span class="box">✓</span><span class="lbl">${x.id==="acordar"?`Acordar às ${S.horario}`:esc(x.t)}<small>${esc(x.s)}</small></span><span class="xp">+${XP.habito}</span></button>`).join("")}
+  </div>
+  <div class="card"><div class="row"><div class="kicker">Reflexão do dia</div><span class="xp" style="font-size:12px;font-weight:800;color:var(--gold)">+${XP.reflexao} XP</span></div>
+    <p class="lead" style="font-size:15px">${esc(d.q)}</p>
+    <textarea id="refl" ${ro?"readonly":""} placeholder="Escreva com honestidade (mín. 20 caracteres)…" oninput="reflexao(${n},this.value)">${esc(lv.reflexao)}</textarea></div>`;
+  if(!ro){
+    const e=calcEstrelas(lv);
+    h+=`<div id="concluir">${botaoConcluir(n,e)}</div>`;
+  }
+  return h;
+}
+function relembrar(){
+  const n=S.atual-1; if(n<1) return "";
+  return `<div class="card"><div class="kicker">Ontem você venceu</div><p class="lead">Dia ${n} · ${esc(DIAS[n-1].t)} ${"⭐".repeat(S.niveis[n]?.estrelas||0)}</p><button class="btn ghost" onclick="abrir(${n})">Rever nível</button></div>`;
+}
+function calcEstrelas(lv){
+  if(!lv.missao) return 0;
+  const h=lv.habitos.length, r=(lv.reflexao||"").trim().length>=20;
+  if(h===HABITOS.length && r) return 3;
+  if(h>=5) return 2;
+  if(h>=3) return 1;
+  return 0;
+}
+function botaoConcluir(n,e){
+  const lv=nivel(n);
+  let dica="";
+  if(!lv.missao) dica="Cumpra a missão principal para concluir.";
+  else if(e===0) dica="Marque pelo menos 3 hábitos para concluir.";
+  else if(e<3) dica="Todos os hábitos + reflexão = 3 estrelas.";
+  else dica="Dia perfeito. Pode concluir com 3 estrelas.";
+  return `<div class="row" style="justify-content:center;margin-top:18px;font-size:30px;letter-spacing:4px">${[1,2,3].map(i=>`<span style="${i<=e?"":"filter:grayscale(1);opacity:.25"}">⭐</span>`).join("")}</div>
+    <button class="btn" ${e===0?"disabled":""} onclick="concluir(${n})">Concluir nível ${n}</button><p class="hint">${dica}</p>`;
+}
+function atualizaConcluir(n){ const el=document.getElementById("concluir"); if(el) el.innerHTML=botaoConcluir(n,calcEstrelas(nivel(n))); }
+function marcar(n,id){
+  const lv=nivel(n); if(lv.feito) return;
+  let on;
+  if(id==="missao"){ lv.missao=!lv.missao; on=lv.missao; }
+  else { const i=lv.habitos.indexOf(id); if(i>=0) lv.habitos.splice(i,1); else lv.habitos.push(id); on=i<0; }
+  save(); sfx(on?"tick":"untick"); vibrar(on?15:8);
+  const btns=[...document.querySelectorAll(".task")];
+  const idx=id==="missao"?0:1+HABITOS.findIndex(h=>h.id===id);
+  btns[idx]?.classList.toggle("on",on);
+  const cnt=document.getElementById("habCnt"); if(cnt) cnt.textContent=lv.habitos.length+"/"+HABITOS.length;
+  if(on) toast(`<span>✓</span> +${id==="missao"?XP.missao:XP.habito} XP`);
+  atualizaConcluir(n);
+}
+function reflexao(n,v){ const lv=nivel(n); lv.reflexao=v.slice(0,4000); save(); atualizaConcluir(n); }
+
+function concluir(n){
+  const lv=nivel(n), d=DIAS[n-1], e=calcEstrelas(lv); if(!e||lv.feito) return;
+  const antes=patente(S.xp);
+  const ganho=XP.missao + lv.habitos.length*XP.habito + ((lv.reflexao||"").trim().length>=20?XP.reflexao:0) + e*XP.estrela + (d.boss?XP.chefe:0);
+  lv.feito=true; lv.estrelas=e; lv.xp=ganho; lv.data=hoje();
+  S.xp+=ganho; S.seq+=1; S.melhorSeq=Math.max(S.melhorSeq,S.seq);
+  let vidaExtra=false;
+  if(d.boss && S.vidas<VIDAS_MAX){ S.vidas++; vidaExtra=true; }
+  S.atual=n+1; S.libera=addDias(hoje(),1);
+  const novas=CONQUISTAS.filter(c=>!S.conquistas.includes(c.id)&&c.ok(S));
+  novas.forEach(c=>S.conquistas.push(c.id));
+  save();
+  const depois=patente(S.xp), subiu=depois.n!==antes.n;
+  sfx("win"); vibrar([30,40,30,40,120]); confete(d.boss?260:150);
+  modal(`<div class="kicker">${d.boss?"Chefe derrotado":"Nível concluído"}</div>
+    <h2 style="margin-top:6px">${n===33?"Você é o Novo Homem":esc(d.t)}</h2>
+    <div class="big-stars">${[1,2,3].map(i=>`<span data-i="${i}">⭐</span>`).join("")}</div>
+    <div class="xp-gain" id="xpg">+0 XP</div>
+    <p>🔥 Sequência: <b>${S.seq} ${S.seq===1?"dia":"dias"}</b>${vidaExtra?"<br>❤️ <b style='color:var(--red)'>+1 vida recuperada!</b>":""}</p>
+    ${subiu?`<div class="card" style="border-color:var(--gold)"><div style="font-size:44px">${depois.ic}</div><div class="kicker">Nova patente</div><h2>${depois.n}</h2></div>`:""}
+    ${novas.map(c=>`<div class="card" style="display:flex;gap:12px;align-items:center;text-align:left"><span style="font-size:34px">${c.ic}</span><div><div class="kicker">Conquista desbloqueada</div><b>${c.t}</b></div></div>`).join("")}
+    <p style="color:var(--mut);font-size:14px">${n<33?`Nível ${n+1} libera amanhã à meia-noite. Não quebre a corrente.`:"Os 33 níveis estão completos."}</p>
+    <button class="btn" onclick="fechar();go('${n<33?"mapa":"hoje"}')">${n<33?"Ver o mapa":"Ver meu certificado"}</button>`, true);
+  document.querySelectorAll(".big-stars span").forEach(s=>{ const i=+s.dataset.i; if(i<=e) setTimeout(()=>{ s.classList.add("lit"); sfx("star"); vibrar(25); },350*i); });
+  let c=0; const alvo=ganho, t0=performance.now(); const tick=()=>{ const p=Math.min((performance.now()-t0)/1200,1); c=Math.round(alvo*(1-Math.pow(1-p,3))); const el=document.getElementById("xpg"); if(el) el.textContent="+"+c+" XP"; if(p<1) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  if(subiu) setTimeout(()=>sfx("rank"),1500);
+}
+
+/* --- Final / certificado --- */
+function final(){
+  const t=Object.values(S.niveis).filter(n=>n.feito).reduce((a,n)=>a+n.estrelas,0);
+  return `<div class="cert" style="text-align:center;margin-top:8px"><div style="font-size:64px">👑</div>
+    <div class="kicker">Certificado de conclusão</div><h1 style="font-size:32px;margin-top:8px">${esc(S.nome)}</h1>
+    <p class="lead">concluiu os 33 níveis do <b>${MARCA.nome}</b></p><div class="sep"></div>
+    <div class="stat-row"><div class="stat"><b>${S.xp}</b><small>XP</small></div><div class="stat"><b>${t}</b><small>Estrelas</small></div><div class="stat"><b>${S.melhorSeq}</b><small>Melhor seq.</small></div></div>
+    <p style="color:var(--mut);font-size:13px;margin-top:16px">Início: ${S.inicio.split("-").reverse().join("/")} · Patente: ${patente(S.xp).n}</p></div>
+    <div class="card"><div class="kicker">Seu juramento</div><p class="lead">${esc(S.niveis[33]?.reflexao||"")}</p></div>
+    <button class="btn" onclick="compartilhar()">Compartilhar conquista</button>
+    <button class="btn ghost" onclick="novoCiclo()">Iniciar novo ciclo de 33 dias</button>`;
+}
+function compartilhar(){
+  const txt=`Concluí os 33 dias do ${MARCA.nome} 👑 ${S.xp} XP · patente ${patente(S.xp).n}. ${MARCA.slogan}`;
+  if(navigator.share) navigator.share({text:txt}).catch(()=>{}); else { try{ navigator.clipboard.writeText(txt); toast("📋 Texto copiado"); }catch(e){} }
+}
+function novoCiclo(){ if(confirm("Começar um novo ciclo? Seu progresso atual será zerado (conquistas ficam).")) recomecar(); }
+
+/* --- Conquistas --- */
+function conquistas(){
+  const n=S.conquistas.length;
+  return `<div class="kicker">Troféus</div><h1 style="font-size:28px;margin-top:4px">Conquistas</h1>
+  <p style="color:var(--mut);font-size:14px;margin:6px 0 14px">${n} de ${CONQUISTAS.length} desbloqueadas</p>
+  <div class="grid">${CONQUISTAS.map(c=>{const ok=S.conquistas.includes(c.id);return `<div class="badge ${ok?"":"off"}"><div class="ic">${c.ic}</div><b>${c.t}</b><small>${c.d}</small></div>`}).join("")}</div>
+  <div class="card ranks" style="margin-top:18px"><div class="kicker" style="margin-bottom:6px">Patentes</div>
+  ${PATENTES.map(p=>{const cur=patente(S.xp).n===p.n;return `<div class="rk ${cur?"cur":""} ${S.xp<p.xp?"off":""}"><span style="font-size:26px">${p.ic}</span><b style="flex:1">${p.n}</b><small style="color:var(--mut)">${p.xp} XP</small></div>`}).join("")}</div>`;
+}
+
+/* --- Perfil --- */
+function perfil(){
+  const est=Object.values(S.niveis).filter(n=>n.feito).reduce((a,n)=>a+n.estrelas,0);
+  const hab={}; HABITOS.forEach(h=>hab[h.id]=0);
+  Object.values(S.niveis).forEach(n=>n.feito&&n.habitos.forEach(id=>hab[id]=(hab[id]||0)+1));
+  const feitos=Math.max(done(S),1);
+  return `<div class="kicker">Perfil</div><h1 style="font-size:28px;margin-top:4px">${esc(S.nome)}</h1>
+  <p style="color:var(--mut);font-size:14px;margin:6px 0 14px">Na jornada desde ${S.inicio.split("-").reverse().join("/")} · acorda às ${S.horario}</p>
+  <div class="stat-row"><div class="stat"><b>${done(S)}</b><small>Níveis</small></div><div class="stat"><b>${est}</b><small>Estrelas</small></div><div class="stat"><b>${S.melhorSeq}</b><small>Melhor seq.</small></div></div>
+  <div class="card"><div class="kicker" style="margin-bottom:8px">Consistência dos hábitos</div>
+  ${HABITOS.map(h=>{const p=done(S)?Math.round(hab[h.id]/feitos*100):0;return `<div style="margin:10px 0"><div class="row" style="font-size:13px"><span>${h.id==="acordar"?"Acordar no horário":h.t}</span><b style="color:var(--gold)">${p}%</b></div><div class="xpbar"><i style="width:${p}%"></i></div></div>`}).join("")}</div>
+  <div class="card"><div class="row"><span>🔊 Sons</span><button class="pill" onclick="S.som=!S.som;save();render()">${S.som?"Ligado":"Desligado"}</button></div>
+  <div class="sep"></div><div class="row"><span>📲 Instalar no celular</span><button class="pill" onclick="instalar()">Como?</button></div></div>
+  <div style="text-align:center"><button class="lnk" onclick="if(confirm('Apagar TODO o progresso e recomeçar do zero?')){localStorage.removeItem('${KEY}');S=novo();obPasso=0;render.scrolled=false;render();}">Apagar progresso</button></div>`;
+}
+let promptInstalar=null;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); promptInstalar=e; });
+function instalar(){
+  if(promptInstalar){ promptInstalar.prompt(); promptInstalar=null; return; }
+  modal(`<div style="font-size:48px">📲</div><h2>Instale o app</h2>
+    <p style="text-align:left"><b>iPhone (Safari):</b> toque em Compartilhar ⬆️ e depois em “Adicionar à Tela de Início”.<br><br><b>Android (Chrome):</b> toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>
+    <button class="btn" onclick="fechar()">Entendi</button>`);
+}
+
+/* =====================================================================
+   INÍCIO
+   ===================================================================== */
+if(S.inicio) checarFaltas();
+render();
+setInterval(()=>{ const el=document.getElementById("cd"); if(el){ el.textContent=contagem(); if(disponivel()) render(); } },1000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && S.inicio){ checarFaltas(); render(); } });
+if(obPasso===2) armarHold();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
